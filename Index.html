@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SugarNio Smart</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4338ca;
+            --secondary: #ec4899;
+            --accent: #10b981;
+            --bg-grad: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass: rgba(255, 255, 255, 0.95);
+            --shadow: 0 10px 40px -10px rgba(0,0,0,0.3);
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: var(--bg-grad);
+            min-height: 100vh;
+            color: var(--text-main);
+            padding-bottom: 90px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background Blobs */
+        .blob { position: absolute; border-radius: 50%; filter: blur(60px); z-index: 0; animation: float 10s infinite ease-in-out; opacity: 0.6; }
+        .blob-1 { top: -10%; left: -10%; width: 300px; height: 300px; background: #f472b6; animation-delay: 0s; }
+        .blob-2 { bottom: -10%; right: -10%; width: 350px; height: 350px; background: #818cf8; animation-delay: 2s; }
+        .blob-3 { top: 40%; left: 40%; width: 200px; height: 200px; background: #34d399; animation-delay: 4s; }
+        @keyframes float { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(30px, -50px) scale(1.1); } 100% { transform: translate(0, 0) scale(1); } }
+
+        .app-container { max-width: 700px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+        /* Header */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding: 5px 0; }
+        .brand h1 { color: white; font-size: 1.8rem; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .brand span { font-size: 0.9rem; opacity: 0.9; color: #e2e8f0; }
+
+        /* Navigation */
+        .nav-glass {
+            background: rgba(255,255,255,0.25); backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.4); border-radius: 24px; padding: 8px;
+            display: flex; justify-content: space-between; position: sticky; top: 15px; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .nav-item {
+            flex: 1; border: none; background: none; padding: 12px; border-radius: 18px; cursor: pointer;
+            color: white; font-weight: 500; font-size: 0.9rem; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .nav-item.active { background: white; color: var(--primary-dark); box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-weight: 700; transform: translateY(-2px); }
+        .nav-item i { font-size: 1.2rem; }
+
+        /* Cards */
+        .card { background: var(--glass); border-radius: 24px; padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.5); backdrop-filter: blur(10px); }
+        
+        /* Dashboard Actions */
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 15px; border-radius: 20px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .stat-val { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.8rem; color: var(--text-light); }
+
+        .btn-pdf, .btn-stmt {
+            background: #1e293b; color: white; border: none; padding: 8px 16px; border-radius: 12px;
+            font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s;
+        }
+        .btn-stmt { background: var(--primary); }
+        .btn-pdf:active, .btn-stmt:active { transform: scale(0.95); }
+
+        /* Hero Status */
+        .status-hero { text-align: center; padding: 30px; border-radius: 24px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; margin-bottom: 20px; position: relative; overflow: hidden; }
+        .status-hero.danger { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+        .status-hero.warn { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .pulse-ring { width: 80px; height: 80px; border: 4px solid rgba(255,255,255,0.3); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 2rem; position: relative; }
+        .pulse-ring::after { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 4px solid white; opacity: 0; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.5); opacity: 0; } }
+
+        /* History List Items */
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .history-item:last-child { border-bottom: none; }
+        .h-left { display: flex; flex-direction: column; }
+        .h-main { font-weight: 600; color: var(--text-main); }
+        .h-sub { font-size: 0.8rem; color: var(--text-light); }
+        .h-right { display: flex; align-items: center; gap: 15px; }
+        .h-sugar { font-weight: bold; font-size: 1.1rem; color: var(--primary); }
+        .btn-delete { background: #fee2e2; color: var(--danger); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-delete:hover { background: var(--danger); color: white; }
+
+        /* Input Forms */
+        .slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .slot-btn { padding: 10px; border-radius: 16px; border: 2px solid #e2e8f0; background: white; text-align: center; cursor: pointer; transition: 0.2s; }
+        .slot-btn.active { border-color: var(--primary); background: #eef2ff; color: var(--primary); font-weight: bold; }
+        
+        input, select, textarea { width: 100%; padding: 15px; border: 2px solid #e2e8f0; border-radius: 16px; background: #f8fafc; margin-bottom: 15px; font-size: 1rem; transition: 0.3s; }
+        input:focus { border-color: var(--primary); background: white; outline: none; }
+
+        .btn-main { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 16px; font-size: 1.1rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4); transition: transform 0.2s; }
+        .btn-main:active { transform: scale(0.98); }
+
+        /* --- MODAL (STATEMENT) --- */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-box {
+            background: white; width: 90%; max-width: 600px; max-height: 85vh; border-radius: 24px;
+            padding: 25px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease-out;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .modal-body { flex: 1; overflow-y: auto; margin-bottom: 20px; }
+        .date-filter-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: flex-end; }
+        .filter-input { margin-bottom: 0 !important; padding: 10px; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #999; }
+
+        /* AI Cards */
+        .ai-card { background: white; border-left: 5px solid var(--primary); padding: 15px; margin-bottom: 10px; border-radius: 0 12px 12px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .ai-card h4 { font-size: 1rem; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+        .ai-card ul { margin-left: 20px; margin-top: 5px; font-size: 0.9rem; color: #475569; }
+        .ai-card li { margin-bottom: 4px; }
+        
+        /* Views */
+        .view-section { display: none; animation: fadeUp 0.4s ease-out; }
+        .view-section.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: white; padding: 12px 24px; border-radius: 30px; z-index: 2000; opacity: 0; pointer-events: none; transition: 0.3s; width: max-content; text-align: center;}
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="app-container">
+        <header>
+            <div class="brand">
+                <h1>SugarNio <i class="fa-solid fa-dna"></i></h1>
+                <span>Smart Logic Engine</span>
+            </div>
+            <div style="color: white; font-weight: bold;" id="clock">00:00</div>
+        </header>
+
+        <nav class="nav-glass">
+            <button class="nav-item active" onclick="app.switchTab('dashboard')">
+                <i class="fa-solid fa-chart-pie"></i> ภาพรวม
+            </button>
+            <button class="nav-item" onclick="app.switchTab('record')">
+                <i class="fa-solid fa-pen-nib"></i> บันทึก
+            </button>
+            <button class="nav-item" onclick="app.switchTab('ai')">
+                <i class="fa-solid fa-brain"></i> AI & ข่าว
+            </button>
+        </nav>
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+            <div id="heroStatus" class="status-hero">
+                <div class="pulse-ring"><i class="fa-solid fa-heart-pulse"></i></div>
+                <h2 id="heroTitle">กำลังโหลด...</h2>
+                <p id="heroSubtitle">รอข้อมูลเพื่อประเมินผล</p>
+            </div>
+
+            <div class="card">
+                <div class="header-actions">
+                    <h3 style="color: var(--text-main);">สถิติ</h3>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn-stmt" onclick="app.openHistoryModal()"><i class="fa-solid fa-list-check"></i> Statement</button>
+                        <button class="btn-pdf" onclick="app.exportPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-val" id="avgSugar">--</div><div class="stat-label">ค่าเฉลี่ย</div></div>
+                    <div class="stat-box"><div class="stat-val" id="totalLogs">0</div><div class="stat-label">ครั้งที่บันทึก</div></div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h4 style="margin-bottom: 15px; color: var(--text-light); display:flex; justify-content:space-between;">
+                        บันทึกล่าสุด <span style="font-size:0.8rem; color:var(--primary); cursor:pointer;" onclick="app.openHistoryModal()">ดูทั้งหมด ></span>
+                    </h4>
+                    <div id="quickHistoryList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: RECORD -->
+        <section id="view-record" class="view-section">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">บันทึกค่าน้ำตาล</h2>
+                <form id="logForm">
+                    <label>เลือกช่วงเวลา</label>
+                    <div class="slot-grid">
+                        <div class="slot-btn active" onclick="app.selectSlot('morning', this)"><i class="fa-regular fa-sun"></i><br>เช้า</div>
+                        <div class="slot-btn" onclick="app.selectSlot('noon', this)"><i class="fa-solid fa-cloud-sun"></i><br>เที่ยง</div>
+                        <div class="slot-btn" onclick="app.selectSlot('evening', this)"><i class="fa-solid fa-moon"></i><br>เย็น</div>
+                        <div class="slot-btn" onclick="app.selectSlot('bed', this)"><i class="fa-solid fa-bed"></i><br>ก่อนนอน</div>
+                    </div>
+                    <input type="hidden" id="selectedSlot" value="morning">
+                    <label>วันที่ & เวลา</label>
+                    <div style="display: flex; gap: 10px;"><input type="date" id="logDate" required style="margin-bottom:0"><input type="time" id="logTime" required></div><div style="height: 15px;"></div>
+                    <label>ค่าน้ำตาล (mg/dL)</label><input type="number" id="sugarLevel" placeholder="ระบุค่า" required>
+                    <label>อินซูลิน (ยูนิต) - ถ้ามี</label><input type="number" id="insulinUnit" placeholder="0">
+                    <div style="background: #f0fdf4; padding: 15px; border-radius: 16px; border: 1px dashed #86efac; margin-bottom: 15px;">
+                        <label style="color: #166534; font-weight: bold;"><i class="fa-solid fa-utensils"></i> อาหาร/เครื่องดื่ม</label>
+                        <input type="text" id="foodMenu" placeholder="เช่น ข้าวมันไก่, กาแฟ" required style="margin-bottom: 10px; border-color: #bbf7d0;">
+                        <div style="display: flex; gap: 10px;"><input type="number" id="carbAmount" placeholder="คาร์บ (กรัม)"><select id="hasSweet"><option value="no">ไม่มีของหวาน</option><option value="yes">มีขนมหวาน</option></select></div>
+                    </div>
+                    <label>อาการผิดปกติ (ถ้ามี)</label><input type="text" id="symptoms" placeholder="เช่น หวิว, มือสั่น">
+                    <button type="submit" class="btn-main"><i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูล</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- VIEW 3: AI -->
+        <section id="view-ai" class="view-section">
+            <div class="card">
+                <h2 style="margin-bottom: 15px; color: var(--primary-dark);"><i class="fa-solid fa-microchip"></i> ระบบวิเคราะห์อัจฉริยะ (Logic)</h2>
+                <p style="font-size:0.8rem; color:#666; margin-bottom:15px;">* ระบบนี้ใช้ Smart Logic เพื่อวิเคราะห์ความสัมพันธ์ระหว่างอาหารและค่าน้ำตาล</p>
+                <div id="aiAnalysisArea">
+                    <div style="text-align: center; color: #888; padding: 20px;">กดปุ่มด้านล่างเพื่อวิเคราะห์</div>
+                </div>
+                <button onclick="app.runDeepAI()" class="btn-main" style="background: linear-gradient(90deg, #6366f1, #ec4899);"><i class="fa-solid fa-wand-magic-sparkles"></i> เริ่มวิเคราะห์</button>
+            </div>
+            <h3 style="color: white; margin: 25px 0 15px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="fa-solid fa-newspaper"></i> ข่าวสารสุขภาพ</h3>
+            <div id="newsFeed"></div>
+        </section>
+    </div>
+
+    <!-- HISTORY MODAL -->
+    <div id="historyModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header"><h3><i class="fa-solid fa-file-invoice-dollar"></i> Statement</h3><button class="close-btn" onclick="app.closeHistoryModal()">&times;</button></div>
+            <div class="date-filter-row">
+                <div style="flex:1;"><label style="font-size:0.8rem; margin-bottom:2px;">ตั้งแต่</label><input type="date" id="filterStart" class="filter-input"></div>
+                <div style="flex:1;"><label style="font-size:0.8rem; margin-bottom:2px;">ถึง</label><input type="date" id="filterEnd" class="filter-input"></div>
+                <button onclick="app.filterHistory()" class="btn-stmt" style="margin-bottom:15px; height:46px;">ค้นหา</button>
+            </div>
+            <div class="modal-body" id="fullHistoryList"></div>
+        </div>
+    </div>
+
+    <!-- LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAkket4KJhfLy2y6O4O6j_0-RRd4hK5Y0w", authDomain: "sugarnio1-4aea6.firebaseapp.com", projectId: "sugarnio1-4aea6",
+            storageBucket: "sugarnio1-4aea6.firebasestorage.app", messagingSenderId: "1064046252903", appId: "1:1064046252903:web:9bd510ea01565d2cbb55c2", measurementId: "G-6S40S8BLTP"
+        };
+        let db, logsCollection;
+        try { const app = initializeApp(firebaseConfig); db = getFirestore(app); logsCollection = collection(db, "sugar_logs"); } catch (e) { console.error("Firebase Error", e); }
+
+        const newsData = [
+            { title: "เปิด 5 ผักใบเขียวที่ช่วยควบคุมน้ำตาลได้ดีที่สุด", source: "Health Thai", img: "https://picsum.photos/seed/veggie/100/100" },
+            { title: "อันตราย! น้ำตาลสูงตอนกลางคืนเพิ่มความเสี่ยง", source: "Medical Daily", img: "https://picsum.photos/seed/heart/100/100" },
+            { title: "เคล็ดลับทานข้าวแล้วน้ำตาลไม่พุ่ง ทำตามได้", source: "Diabetes Care", img: "https://picsum.photos/seed/rice/100/100" }
+        ];
+
+        window.app = {
+            currentSlot: 'morning', allLogs: [],
+            init: function() {
+                const now = new Date();
+                document.getElementById('logDate').value = now.toISOString().split('T')[0];
+                document.getElementById('logTime').value = now.toTimeString().substring(0, 5);
+                const lastMonth = new Date(); lastMonth.setDate(lastMonth.getDate() - 30);
+                document.getElementById('filterStart').value = lastMonth.toISOString().split('T')[0];
+                document.getElementById('filterEnd').value = now.toISOString().split('T')[0];
+                setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}); }, 1000);
+                document.getElementById('logForm').addEventListener('submit', (e) => this.saveRecord(e));
+                this.renderNews(); this.loadData();
+            },
+            switchTab: function(tab) {
+                document.querySelectorAll('.view-section').forEach(e => e.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+                document.getElementById(`view-${tab}`).classList.add('active');
+                event.currentTarget.classList.add('active');
+                if(tab === 'dashboard') this.renderDashboard();
+            },
+            selectSlot: function(slot, el) {
+                this.currentSlot = slot; document.getElementById('selectedSlot').value = slot;
+                document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active')); el.classList.add('active');
+            },
+            saveRecord: async function(e) {
+                e.preventDefault(); if(!db) return alert('ยังไม่เชื่อมต่อ Database');
+                const btn = e.target.querySelector('button'); const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> บันทึก...'; btn.disabled = true;
+                try {
+                    const record = {
+                        timestamp: new Date(), slot: this.currentSlot, date: document.getElementById('logDate').value, time: document.getElementById('logTime').value,
+                        sugar: parseFloat(document.getElementById('sugarLevel').value), insulin: parseFloat(document.getElementById('insulinUnit').value) || 0,
+                        food: document.getElementById('foodMenu').value, carbs: parseFloat(document.getElementById('carbAmount').value) || 0,
+                        isSweet: document.getElementById('hasSweet').value === 'yes', symptoms: document.getElementById('symptoms').value
+                    };
+                    await addDoc(logsCollection, record); this.showToast('บันทึกสำเร็จ!'); e.target.reset(); this.loadData();
+                } catch (err) { alert('Error: ' + err.message); } finally { btn.innerHTML = originalText; btn.disabled = false; }
+            },
+            loadData: async function() {
+                if(!db) return;
+                const q = query(logsCollection, orderBy("timestamp", "desc"), limit(50));
+                const snap = await getDocs(q); this.allLogs = [];
+                snap.forEach(d => this.allLogs.push({...d.data(), id: d.id}));
+                this.renderDashboard();
+            },
+            renderDashboard: function() {
+                const logs = this.allLogs;
+                if(logs.length === 0) {
+                    document.getElementById('heroStatus').className = 'status-hero';
+                    document.getElementById('heroTitle').innerText = "เริ่มต้นใช้งาน";
+                    document.getElementById('heroSubtitle').innerText = "บันทึกครั้งแรกเพื่อดูผลลัพธ์";
+                    document.getElementById('quickHistoryList').innerHTML = '<div style="text-align:center; color:#999;">ยังไม่มีข้อมูล</div>';
+                    return;
+                }
+                const total = logs.reduce((a, b) => a + b.sugar, 0);
+                const avg = (total / logs.length).toFixed(1);
+                document.getElementById('avgSugar').innerText = avg;
+                document.getElementById('totalLogs').innerText = logs.length;
+                const hero = document.getElementById('heroStatus'); const title = document.getElementById('heroTitle'); const sub = document.getElementById('heroSubtitle');
+                if(avg > 180) { hero.className = 'status-hero danger'; title.innerText = "ค่าเฉลี่ยสูง"; sub.innerText = "ปรับเปลี่ยนพฤติกรรมอาหาร"; }
+                else if (avg > 140) { hero.className = 'status-hero warn'; title.innerText = "ค่าเฉลี่ยเริ่มสูง"; sub.innerText = "เฝ้าระวังอาหาร"; }
+                else { hero.className = 'status-hero'; title.innerText = "สุขภาพดีมาก"; sub.innerText = "ทำได้ดีครับ"; }
+                const list = document.getElementById('quickHistoryList'); list.innerHTML = '';
+                logs.slice(0, 5).forEach(log => {
+                    const div = document.createElement('div'); div.className = 'history-item';
+                    div.innerHTML = `
+                        <div class="h-left">
+                            <div class="h-main">${log.slot} - ${log.time} <span style="font-weight:normal; font-size:0.8rem; color:#888;">(${log.date})</span></div>
+                            <div class="h-sub">${log.food}</div>
+                        </div>
+                        <div class="h-right">
+                            <div class="h-sugar">${log.sugar}</div>
+                            <button class="btn-delete" onclick="app.deleteRecord('${log.id}')"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    `; list.appendChild(div);
+                });
+            },
+            openHistoryModal: function() { document.getElementById('historyModal').style.display = 'flex'; this.filterHistory(); },
+            closeHistoryModal: function() { document.getElementById('historyModal').style.display = 'none'; },
+            filterHistory: function() {
+                const start = document.getElementById('filterStart').value; const end = document.getElementById('filterEnd').value; const list = document.getElementById('fullHistoryList'); list.innerHTML = '';
+                if(!start || !end) { list.innerHTML = '<p style="text-align:center; color:#999;">กรุณาเลือกวันที่</p>'; return; }
+                const filtered = this.allLogs.filter(log => log.date >= start && log.date <= end);
+                if(filtered.length === 0) { list.innerHTML = '<div style="text-align:center; padding:20px; color:#888;">ไม่พบข้อมูล</div>'; return; }
+                filtered.forEach(log => {
+                    const div = document.createElement('div'); div.className = 'history-item'; div.style.background = '#f8fafc'; div.style.padding = '10px'; div.style.marginBottom = '5px'; div.style.borderRadius = '8px';
+                    div.innerHTML = `
+                        <div class="h-left"><div class="h-main">${log.date} <span style="font-size:0.8rem; color:var(--primary);">(${log.time})</span></div><div class="h-sub">${log.slot} | ${log.food}</div></div>
+                        <div class="h-right"><div class="h-sugar">${log.sugar}</div><button class="btn-delete" onclick="app.deleteRecord('${log.id}')" style="width:28px; height:28px;"><i class="fa-solid fa-trash"></i></button></div>
+                    `; list.appendChild(div);
+                });
+            },
+            deleteRecord: async function(id) {
+                if(!confirm('ลบรายการนี้?')) return;
+                try { await deleteDoc(doc(db, "sugar_logs", id)); this.showToast('ลบเรียบร้อย'); this.loadData(); if(document.getElementById('historyModal').style.display === 'flex') this.filterHistory(); } catch (err) { alert('Error'); }
+            },
+            exportPDF: function() {
+                if(!this.allLogs.length) { alert('ไม่มีข้อมูล'); return; }
+                const { jsPDF } = window.jspdf; const doc = new jsPDF();
+                doc.setFontSize(18); doc.text("SugarNio Report", 14, 22); doc.setFontSize(10); doc.text(`Date: ${new Date().toLocaleDateString()}`, 14, 30);
+                const tableColumn = ["Date", "Slot", "Sugar", "Food", "Insulin"]; const tableRows = [];
+                this.allLogs.forEach(item => { tableRows.push([item.date, item.slot, item.sugar, item.food, item.insulin]); });
+                doc.autoTable({ head: [tableColumn], body: tableRows, startY: 35, theme: 'grid', headStyles: { fillColor: [99, 102, 241] }, styles: { fontSize: 10 } });
+                doc.save("Report.pdf"); this.showToast("ดาวน์โหลด PDF");
+            },
+
+            // --- UPGRADED AI LOGIC ---
+            runDeepAI: function() {
+                if(this.allLogs.length < 2) { alert('ต้องการข้อมูลอย่างน้อย 2 ครั้ง'); return; }
+                const container = document.getElementById('aiAnalysisArea');
+                container.innerHTML = '<div style="text-align:center; padding:30px;"><i class="fa-solid fa-circle-notch fa-spin fa-2x" style="color:var(--primary)"></i><br>Smart Logic กำลังประมวลผล...</div>';
+                
+                setTimeout(() => {
+                    const logs = this.allLogs;
+                    const avg = logs.reduce((a,b)=>a+b.sugar,0)/logs.length;
+                    const highSugarLogs = logs.filter(l => l.sugar > 160);
+                    const lowSugarLogs = logs.filter(l => l.sugar < 70);
+                    
+                    let html = '';
+
+                    // 1. Overall Status
+                    let statusHtml = '';
+                    if(highSugarLogs.length > 2) {
+                        statusHtml = `
+                            <div class="ai-card" style="border-left-color: var(--danger);">
+                                <h4 style="color:var(--danger)"><i class="fa-solid fa-triangle-exclamation"></i> สภาพน้ำตาล: ไม่เสถียร (High Instability)</h4>
+                                <ul>
+                                    <li>พบค่าน้ำตาลสูง (>160) บ่อยถึง ${highSugarLogs.length} ครั้ง</li>
+                                    <li>ค่าเฉลี่ยอยู่ที่ ${avg.toFixed(0)} mg/dL ซึ่งอยู่เหนือเกณฑ์ปกติ</li>
+                                    <li><strong>คำแนะนำ:</strong> ควรปรึกษาแพทย์เรื่องปรับปริมาณยา และลดคาร์โบไฮเดรตลงทันที</li>
+                                </ul>
+                            </div>
+                        `;
+                    } else if (lowSugarLogs.length > 0) {
+                        statusHtml = `
+                            <div class="ai-card" style="border-left-color: #f59e0b;">
+                                <h4 style="color:#f59e0b"><i class="fa-solid fa-battery-quarter"></i> ระวังภาวะน้ำตาลต่ำ</h4>
+                                <ul>
+                                    <li>พบค่าน้ำตาลต่ำ (<70) ${lowSugarLogs.length} ครั้ง</li>
+                                    <li>อาจเกิดจากอินซูลินมากเกินไป หรือขาดมื้ออาหาร</li>
+                                    <li><strong>คำแนะนำ:</strong> พกขนมหวานเล็กน้อยติดตัว และตรวจสอบเวลาฉีดยา</li>
+                                </ul>
+                            </div>
+                        `;
+                    } else {
+                        statusHtml = `
+                            <div class="ai-card" style="border-left-color: var(--accent);">
+                                <h4 style="color:var(--accent)"><i class="fa-solid fa-check-double"></i> ควบคุมได้ดี (Well Controlled)</h4>
+                                <ul>
+                                    <li>ค่าน้ำตาลโดยรวมเสถียร</li>
+                                    <li>ค่าเฉลี่ย ${avg.toFixed(0)} mg/dL อยู่ในเกณฑ์ดี</li>
+                                    <li><strong>คำแนะนำ:</strong> ทำต่อไปครับ! รักษาพฤติกรรมการทานอาหารและออกกำลังกาย</li>
+                                </ul>
+                            </div>
+                        `;
+                    }
+                    html += statusHtml;
+
+                    // 2. Food Detective (Smart Advice based on Food Name)
+                    if(highSugarLogs.length > 0) {
+                        let foodAdviceHtml = `<div class="ai-card"><h4><i class="fa-solid fa-utensils"></i> วิเคราะห์อาหาร (Food Detective)</h4><ul>`;
+                        
+                        highSugarLogs.slice(0, 3).forEach(log => {
+                            const food = log.food.toLowerCase();
+                            let specificAdvice = "ตรวจสอบส่วนผสมลับในซอสหรือเครื่องเคียง";
+                            
+                            if(food.includes('ข้าว') || food.includes('บะหมี่') || food.includes('ก๋วยเตี๋ยว') || food.includes('เส้น')) {
+                                specificAdvice = "อาหารเหล่านี้มีคาร์บสูง ครั้งหน้าลองทานข้าวเพียงครึ่งถ้วย และเพิ่มผักสลัด";
+                            } else if (food.includes('หวาน') || food.includes('นม') || food.includes('กาแฟ') || log.isSweet) {
+                                specificAdvice = "น้ำตาลโดยตรงจากของหวาน/เครื่องดื่ม ลองเปลี่ยนเป็นน้ำอัดลมหรือชาไม่หวาน";
+                            } else if (food.includes('ทอด') || food.includes('ผัด')) {
+                                specificAdvice = "ไขมันอาจทำให้น้ำตาลสูงช้าๆ แนะนำให้ลองเมนูต้มหรือนึ่งแทน";
+                            } else if (food.includes('ผลไม้')) {
+                                specificAdvice = "ผลไม้บางชนิดมีน้ำตาลสูง ทานทีละนิดๆ และเลือกผลไม้ที่มีดัชนีน้ำตาลต่ำ (GI)";
+                            }
+
+                            foodAdviceHtml += `<li><strong>${log.food}</strong> (ตอนนั้นน้ำตาล ${log.sugar})<br>✅ <strong>แนะนำ:</strong> ${specificAdvice}</li>`;
+                        });
+                        foodAdviceHtml += `</ul></div>`;
+                        html += foodAdviceHtml;
+                    }
+
+                    // 3. Slot Analysis
+                    const bedTimeHigh = logs.filter(l => l.slot === 'bed' && l.sugar > 140);
+                    if(bedTimeHigh.length > 0) {
+                        html += `
+                            <div class="ai-card" style="border-left-color: var(--secondary);">
+                                <h4><i class="fa-solid fa-moon"></i> การนอนหลับ (Sleep Pattern)</h4>
+                                <p>พบว่าค่าน้ำตาลก่อนนอนสูงบ่อย นี่อาจทำให้เกิดปรากฏการณ์ Dawn Phenomenon (น้ำตาลสูงตอนเช้า)</p>
+                                <p style="margin-top:5px;"><strong>แนะนำ:</strong> ลองเดินเล่นเบาๆ 10-15 นาทีหลังมื้อเย็น หรืองดของว่างก่อนนอน</p>
+                            </div>
+                        `;
+                    }
+
+                    container.innerHTML = html;
+                }, 1500);
+            },
+
+            renderNews: function() {
+                const feed = document.getElementById('newsFeed');
+                feed.innerHTML = newsData.map(n => `
+                    <div class="card" style="padding:10px; display:flex; gap:10px; align-items:center; margin-bottom:10px; cursor:pointer;">
+                        <img src="${n.img}" style="width:60px; height:60px; border-radius:10px; object-fit:cover;">
+                        <div><h5 style="font-size:0.9rem;">${n.title}</h5><div style="font-size:0.7rem; color:#888;">${n.source}</div></div>
+                    </div>
+                `).join('');
+            },
+            showToast: function(msg) {
+                const t = document.createElement('div'); t.className = 'toast'; t.innerText = msg; document.body.appendChild(t);
+                setTimeout(() => { t.classList.add('show'); }, 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+            }
+        };
+        document.addEventListener('DOMContentLoaded', () => window.app.init());
+    </script>
+</body>
+</html>
